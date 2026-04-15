@@ -1,0 +1,12 @@
+# Slack Bot
+slack-bolt>=1.18.0
+slack-sdk>=3.21.0
+
+# HTTP requests to Metabase API
+requests>=2.31.0
+
+# Scheduling
+APScheduler>=3.10.0
+
+# Environment variable management
+python-dotenv>=1.0.0

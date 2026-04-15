@@ -1,0 +1,56 @@
+# =============================================================
+# Local development environment for Metabase + test data
+# =============================================================
+# Usage:
+#   docker compose up -d
+#   Open http://localhost:3000 to access Metabase
+# =============================================================
+
+services:
+  # ── Postgres ────────────────────────────────────────────────
+  # Serves double duty:
+  #   1. Metabase's own application database (users, dashboards, etc.)
+  #   2. Our "client" data warehouse with sample tables to monitor
+  postgres:
+    image: postgres:16
+    container_name: metabase-postgres
+    environment:
+      POSTGRES_USER: metabase
+      POSTGRES_PASSWORD: metabase_dev
+      POSTGRES_DB: metabase_app
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./seed/init.sql:/docker-entrypoint-initdb.d/init.sql  # auto-runs on first start
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U metabase"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Metabase ────────────────────────────────────────────────
+  metabase:
+    image: metabase/metabase:latest
+    container_name: metabase
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Tell Metabase to use our Postgres instead of embedded H2
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase_app
+      MB_DB_PORT: 5432
+      MB_DB_USER: metabase
+      MB_DB_PASS: metabase_dev
+      MB_DB_HOST: postgres
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: curl --fail -I http://localhost:3000/api/health || exit 1
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pg_data:
